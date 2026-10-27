@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::cache::cache_io::{Cache, CacheMode, CacheRead, CacheWrite};
 use crate::cache::multilevel::MultiLevelStats;
-#[cfg(any_cache_remote)]
+#[cfg(any_opendal_remote)]
 use crate::cache::utils::normalize_key;
 use crate::compiler::PreprocessorCacheEntry;
 use crate::config::PreprocessorCacheModeConfig;
@@ -177,7 +177,7 @@ pub trait Storage: CacheStorage + PreprocessorCacheStorage {}
 impl<T: CacheStorage + PreprocessorCacheStorage> Storage for T {}
 
 /// Wrapper for opendal::Operator that adds basedirs support
-#[cfg(any_cache_remote)]
+#[cfg(any_opendal_remote)]
 pub struct RemoteStorage {
     operator: opendal::Operator,
     basedirs: Vec<Vec<u8>>,
@@ -185,7 +185,7 @@ pub struct RemoteStorage {
     skip_cache_check: bool,
 }
 
-#[cfg(any_cache_remote)]
+#[cfg(any_opendal_remote)]
 impl RemoteStorage {
     pub fn new(operator: opendal::Operator, basedirs: Vec<Vec<u8>>, rw_mode: CacheMode) -> Self {
         Self {
@@ -202,7 +202,7 @@ impl RemoteStorage {
     }
 }
 
-#[cfg(any_cache_remote)]
+#[cfg(any_opendal_remote)]
 pub(in crate::cache) fn decode_remote_cache_read(
     result: opendal::Result<opendal::Buffer>,
 ) -> Result<(Cache, Option<Bytes>)> {
@@ -224,7 +224,7 @@ pub(in crate::cache) fn decode_remote_cache_read(
 /// happens when many clients start at once and all write the same check
 /// object (GCS allows about one write per second to one object). Falling back
 /// to read-only would turn every miss of the build into a write error.
-#[cfg(any_cache_remote)]
+#[cfg(any_opendal_remote)]
 pub(in crate::cache) fn decode_remote_write_check<T>(result: opendal::Result<T>) -> CacheMode {
     use opendal::ErrorKind;
 
@@ -244,7 +244,7 @@ pub(in crate::cache) fn decode_remote_write_check<T>(result: opendal::Result<T>)
 }
 
 /// Implement storage for operator.
-#[cfg(any_cache_remote)]
+#[cfg(any_opendal_remote)]
 #[async_trait]
 impl CacheStorage for RemoteStorage {
     async fn get(&self, key: &str) -> Result<Cache> {
@@ -386,7 +386,7 @@ impl CacheStorage for RemoteStorage {
     }
 }
 
-#[cfg(any_cache_remote)]
+#[cfg(any_opendal_remote)]
 #[async_trait]
 impl PreprocessorCacheStorage for RemoteStorage {}
 
@@ -394,7 +394,7 @@ impl PreprocessorCacheStorage for RemoteStorage {}
 mod test {
     use super::*;
 
-    #[cfg(any_cache_remote)]
+    #[cfg(any_opendal_remote)]
     mod remote_storage {
         use super::*;
         use opendal::{Error, ErrorKind};

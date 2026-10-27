@@ -14,6 +14,8 @@
 
 #[cfg(feature = "azure")]
 use crate::cache::azure::AzureBlobCache;
+#[cfg(feature = "bazel-remote")]
+use crate::cache::bazel_remote::BazelRemoteCache;
 #[cfg(feature = "cos")]
 use crate::cache::cos::COSCache;
 use crate::cache::disk::DiskCache;
@@ -30,7 +32,7 @@ use crate::cache::oss::OSSCache;
 use crate::cache::redis::RedisCache;
 #[cfg(feature = "s3")]
 use crate::cache::s3::S3Cache;
-#[cfg(any_cache_remote)]
+#[cfg(any_opendal_remote)]
 use crate::cache::storage::RemoteStorage;
 use crate::cache::storage::Storage;
 #[cfg(feature = "webdav")]
@@ -228,6 +230,21 @@ pub fn build_single_cache(
 
             let storage = RemoteStorage::new(operator, basedirs.to_vec(), c.rw_mode.into())
                 .with_skip_cache_check(skip_cache_check);
+            Ok(Arc::new(storage))
+        }
+        #[cfg(feature = "bazel-remote")]
+        CacheType::BazelRemote(c) => {
+            debug!("Init bazel-remote cache with endpoint {}", c.endpoint);
+            let storage = BazelRemoteCache::build(
+                &c.endpoint,
+                c.instance.as_deref(),
+                c.username.as_deref(),
+                c.password.as_deref(),
+                c.rw_mode.into(),
+                basedirs.to_vec(),
+            )
+            .map_err(|err| anyhow!("create bazel-remote cache failed: {err:?}"))?
+            .with_skip_cache_check(skip_cache_check);
             Ok(Arc::new(storage))
         }
         #[cfg(feature = "oss")]
